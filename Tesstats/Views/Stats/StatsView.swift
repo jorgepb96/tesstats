@@ -15,7 +15,7 @@ struct StatsView: View {
     private var units: Units { Units(config: env.settings.config) }
     private var carID: Int { env.live.resolvedCarID ?? 1 }
 
-    private var pricing: ChargePricing { ChargePricing(config: env.settings.config) }
+    private var pricing: ChargePricing { env.chargePricing }
     private var digestKey: StatsDigestKey {
         StatsDigestKey(revision: env.history.revision,
                        range: range,
@@ -135,6 +135,7 @@ struct StatsView: View {
         case .temperature: if !digest.tempPoints.isEmpty { TempConsumptionCard(points: digest.tempPoints, bins: digest.tempBins, units: units) }
         case .drain: if let drain = digest.drain { PhantomDrainCard(drain: drain, units: units) }
         case .eco: EcoCard(eco: digest.eco, units: units)
+        case .recap: YearRecapLibraryCard(units: units)
         }
     }
 

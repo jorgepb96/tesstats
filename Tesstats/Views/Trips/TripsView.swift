@@ -55,6 +55,12 @@ struct TripsViewData: Sendable {
     var energyKwh: Double = 0
     var efficiencyWhPerKm: Double?
     var costsByDriveID: [Int: TripCost] = [:]
+    /// From the whole history: an average over a filtered handful of trips would mislead.
+    var routes: [FrequentRoute] = []
+
+    func route(for drive: DriveRecord) -> FrequentRoute? {
+        RouteKey(drive: drive).flatMap { key in routes.first { $0.key == key } }
+    }
 }
 
 struct TripHistoryView: View {
@@ -104,7 +110,7 @@ struct TripHistoryView: View {
                 tagFilter: tagFilter,
                 visibleCount: visibleCount,
                 unitsSignature: env.settings.config.unitsSignature,
-                pricingSignature: env.settings.config.tripPricingSignature)
+                pricingSignature: env.tripPricingSignature)
     }
 
     /// Filtering and grouping a multi-year history is tens of milliseconds of work that used to
@@ -119,7 +125,7 @@ struct TripHistoryView: View {
         let tagFilter = tagFilter
         let visibleCount = visibleCount
         let charges = env.history.charges
-        let pricing = ChargePricing(config: env.settings.config)
+        let pricing = env.chargePricing
         let fuelPrice = env.settings.config.fuelPricePerLiter
         let fuelConsumption = env.settings.config.fuelConsumptionLPer100km
         let usableCapacity = env.history.battery.last?.usableCapacityKwh
@@ -151,7 +157,8 @@ struct TripHistoryView: View {
             return TripsViewData(filtered: filtered, groups: groups,
                                  distanceKm: distance, energyKwh: energy,
                                  efficiencyWhPerKm: TripCostEngine.averageConsumptionWhPerKm(for: filtered),
-                                 costsByDriveID: costs)
+                                 costsByDriveID: costs,
+                                 routes: FrequentRouteEngine.routes(drives: drives, costs: costs))
         }.value
         guard !Task.isCancelled else { return }
         view = fresh
@@ -190,7 +197,13 @@ struct TripHistoryView: View {
                 }
             }
             .navigationDestination(for: DriveRecord.self) { drive in
-                TripDetailView(drive: drive, units: units, cost: view.costsByDriveID[drive.id])
+                TripDetailView(drive: drive, units: units, cost: view.costsByDriveID[drive.id],
+                               route: view.route(for: drive))
+            }
+            .navigationDestination(for: RouteKey.self) { key in
+                if let route = view.routes.first(where: { $0.key == key }) {
+                    FrequentRouteView(route: route, units: units)
+                }
             }
             .sheet(isPresented: $showExport) {
                 ExportSheet(drives: filtered, charges: [])
@@ -275,6 +288,8 @@ struct TripHistoryView: View {
             )
         case .totals:
             tripSummaryCard
+        case .routes:
+            FrequentRoutesCard(routes: view.routes, units: units, rule: { env.tripTags.rule(for: $0) })
         case .list:
             LazyVStack(spacing: 10) {
                 ForEach(groups) { group in

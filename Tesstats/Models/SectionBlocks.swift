@@ -5,12 +5,13 @@ import Foundation
 // blocks further down. Anyone can reorder or hide them from the section's ▦ button.
 
 enum TripsBlock: String, SectionBlock {
-    case filters, totals, list, map
+    case filters, totals, routes, list, map
 
     var title: String {
         switch self {
         case .filters: L("Search & filters")
         case .totals: L("Totals")
+        case .routes: L("Frequent routes")
         case .list: L("Trip list")
         case .map: L("Route map")
         }
@@ -19,6 +20,7 @@ enum TripsBlock: String, SectionBlock {
         switch self {
         case .filters: "line.3.horizontal.decrease.circle"
         case .totals: "sum"
+        case .routes: "point.topleft.down.to.point.bottomright.curvepath"
         case .list: "list.bullet"
         case .map: "map"
         }
@@ -27,6 +29,7 @@ enum TripsBlock: String, SectionBlock {
         switch self {
         case .filters: L("Search, tag filter and date range.")
         case .totals: L("Energy, efficiency and trip count for the current filter.")
+        case .routes: L("Trips you repeat, compared with your own average.")
         case .list: L("Your drives, newest first, grouped by day.")
         case .map: L("All filtered drives drawn on one map.")
         }
@@ -34,11 +37,12 @@ enum TripsBlock: String, SectionBlock {
 }
 
 enum ChargingBlock: String, SectionBlock {
-    case filters, monthlyCost, totals, list, map, places
+    case filters, prices, monthlyCost, totals, list, map, places
 
     var title: String {
         switch self {
         case .filters: L("Search & filters")
+        case .prices: L("Electricity price")
         case .monthlyCost: L("Monthly charging cost")
         case .totals: L("Totals")
         case .list: L("Session list")
@@ -49,6 +53,7 @@ enum ChargingBlock: String, SectionBlock {
     var icon: String {
         switch self {
         case .filters: "line.3.horizontal.decrease.circle"
+        case .prices: "bolt.badge.clock"
         case .monthlyCost: "chart.bar.xaxis"
         case .totals: "sum"
         case .list: "list.bullet"
@@ -59,6 +64,7 @@ enum ChargingBlock: String, SectionBlock {
     var blurb: String {
         switch self {
         case .filters: L("Search, charger type and date range.")
+        case .prices: L("PVPC price by the hour and the cheapest time to charge (Spain).")
         case .monthlyCost: L("Monthly costs by location and date range.")
         case .totals: L("Energy, cost and AC/DC split for the current filter.")
         case .list: L("Your charging sessions, newest first.")
@@ -104,7 +110,7 @@ enum BatteryBlock: String, SectionBlock {
 }
 
 enum StatsBlock: String, SectionBlock {
-    case filters, comparison, cost, trends, charging, usage, heatmap, records, temperature, drain, eco
+    case filters, comparison, cost, trends, charging, usage, heatmap, records, temperature, drain, eco, recap
 
     var title: String {
         switch self {
@@ -119,6 +125,7 @@ enum StatsBlock: String, SectionBlock {
         case .temperature: L("Consumption vs temperature")
         case .drain: L("Phantom drain")
         case .eco: L("Environmental impact")
+        case .recap: L("Your year")
         }
     }
     var icon: String {
@@ -134,6 +141,7 @@ enum StatsBlock: String, SectionBlock {
         case .temperature: "thermometer.medium"
         case .drain: "drop"
         case .eco: "leaf"
+        case .recap: "sparkles"
         }
     }
     var blurb: String {
@@ -149,6 +157,7 @@ enum StatsBlock: String, SectionBlock {
         case .temperature: L("How cold weather changes consumption.")
         case .drain: L("Standby battery loss while parked.")
         case .eco: L("CO₂ and petrol avoided versus a combustion car.")
+        case .recap: L("Your year behind the wheel, to watch and share.")
         }
     }
 }

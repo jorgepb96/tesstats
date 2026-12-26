@@ -107,6 +107,12 @@ struct ChargeRecord: Identifiable, Sendable, Codable, Hashable {
     var locationName: String { geofence ?? address ?? L("Unknown location") }
     var isHome: Bool { (geofence?.localizedCaseInsensitiveContains("home") ?? false) }
 
+    /// The time over which the session's energy is spread when a price varies by hour.
+    var pricingInterval: DateInterval {
+        let end = endDate ?? startDate.addingTimeInterval(Double(max(durationMin, 1)) * 60)
+        return DateInterval(start: startDate, end: max(end, startDate))
+    }
+
     /// Charging efficiency (added ÷ used), 0…1, when the grid-energy figure is available.
     var chargingEfficiency: Double? {
         guard let used = energyUsedKwh, used.isFinite, energyAddedKwh.isFinite,

@@ -19,7 +19,7 @@ struct ChargingCostHistoryCard: View {
     }
     private var key: Key {
         Key(revision: env.history.revision, carID: env.live.resolvedCarID,
-            filter: filter, pricing: ChargePricing(config: env.settings.config))
+            filter: filter, pricing: env.chargePricing)
     }
 
     var body: some View {

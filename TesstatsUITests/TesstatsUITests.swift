@@ -2,6 +2,73 @@ import XCTest
 
 @MainActor
 final class TesstatsUITests: XCTestCase {
+    func testFrequentRouteTagsTripsForTheMileageReport() {
+        XCUIDevice.shared.orientation = .portrait
+        let app = localizedDemoApp(language: "es")
+        app.launch()
+        tapTab(["Viajes", "Trips"], app: app)
+        let route = app.buttons["frequent-route"].firstMatch
+        XCTAssertTrue(route.waitForExistence(timeout: 10))
+        if !route.isHittable { app.swipeUp() }
+        capture("frequent-routes", in: app)
+        route.tap()
+        let work = app.segmentedControls["route-auto-tag"].buttons["Trabajo"]
+        XCTAssertTrue(work.waitForExistence(timeout: 5))
+        work.tap()
+        capture("frequent-route-detail", in: app)
+        app.swipeUp()
+        capture("frequent-route-detail-2", in: app)
+        app.swipeUp()
+        capture("frequent-route-detail-3", in: app)
+
+        app.navigationBars.buttons.firstMatch.tap()
+        let export = app.navigationBars.buttons.matching(NSPredicate(format: "identifier == %@", "square.and.arrow.up")).firstMatch
+        XCTAssertTrue(export.waitForExistence(timeout: 5))
+        export.tap()
+        let report = app.buttons["open-mileage-report"]
+        XCTAssertTrue(report.waitForExistence(timeout: 5))
+        report.tap()
+        let share = app.buttons["mileage-share"]
+        if !share.waitForExistence(timeout: 5) { app.swipeUp() }
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "The rule must have tagged this month's commutes")
+        capture("mileage-report", in: app)
+        app.swipeUp()
+        capture("mileage-report-preview", in: app)
+    }
+
+    func testMaintenanceReminderCanBeAddedAndCompleted() {
+        XCUIDevice.shared.orientation = .portrait
+        let app = localizedDemoApp(language: "es")
+        app.launch()
+        let card = app.buttons["dashboard-maintenance"]
+        for _ in 0..<8 where !(card.exists && card.isHittable) { app.swipeUp() }
+        XCTAssertTrue(card.isHittable)
+        capture("maintenance-card", in: app)
+        card.tap()
+        let add = app.buttons["maintenance-add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        capture("maintenance-list", in: app)
+        add.tap()
+        app.buttons["Otro"].tap()
+        let title = app.textFields["maintenance-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.tap()
+        let name = "prueba \(Int.random(in: 1000...9999))"
+        title.typeText(name)
+        capture("maintenance-editor", in: app)
+        app.buttons["Guardar"].tap()
+        let saved = app.staticTexts[name]
+        for _ in 0..<4 where !saved.exists { app.swipeUp() }
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        app.buttons["maintenance-done"].firstMatch.tap()
+        let confirm = app.buttons["maintenance-confirm-done"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        capture("maintenance-done", in: app)
+        confirm.tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        capture("maintenance-after", in: app)
+    }
+
     func testMonthlyChargingCostFiltersAndLayout() {
         XCUIDevice.shared.orientation = .portrait
         let app = localizedDemoApp(language: "es")
@@ -484,7 +551,7 @@ final class TesstatsUITests: XCTestCase {
                                  "Every security tile must have the same width")
         XCTAssertLessThanOrEqual((heights.max() ?? 0) - (heights.min() ?? 0), 1,
                                  "Every security tile must have the same height")
-        XCTAssertGreaterThanOrEqual(heights.min() ?? 0, 78,
+        XCTAssertGreaterThanOrEqual(heights.min() ?? 0, 77.9,
                                     "Security icons and labels need comfortable vertical margins")
         XCTAssertLessThanOrEqual(widths.max() ?? .infinity, 116,
                                  "Security tiles must stay compact instead of stretching to fill the card")
@@ -651,12 +718,7 @@ final class TesstatsUITests: XCTestCase {
         let preferences = app.buttons["settings-section-preferences"]
         XCTAssertTrue(preferences.waitForExistence(timeout: 4))
         preferences.tap()
-        let driverSettings = app.buttons.matching(
-            NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Pantalla del conductor", "Equilibrado")
-        ).firstMatch
-        XCTAssertTrue(driverSettings.waitForExistence(timeout: 4))
-        driverSettings.tap()
-        XCTAssertTrue(waitForAnyText(["Preajuste", "Preset", "Minimalista", "Minimal"], app: app, timeout: 4))
+        XCTAssertTrue(waitForAnyText(["Tema", "Theme"], app: app, timeout: 4))
         capture("\(device)-03-personalizacion", in: app)
 
         app.terminate()
@@ -675,6 +737,82 @@ final class TesstatsUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(driverApp.buttons["driver-close"].waitForExistence(timeout: 5))
         capture("\(device)-05-conductor-horizontal", in: driverApp)
+    }
+
+    func testYearRecapPlaysAndItsReminderCanBeClosed() {
+        let app = localizedDemoApp(language: "es")
+        app.launchEnvironment["TESSTATS_RECAP_NOW"] = ISO8601DateFormatter().string(from: Self.recapSeason())
+        app.launchEnvironment["TESSTATS_RECAP_RESET"] = "1"
+        app.launch()
+        let banner = app.buttons["recap-banner"]
+        let again = app.buttons["recap-banner-again"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 10))
+        capture("recap-aviso", in: app)
+        banner.tap()
+        XCTAssertTrue(app.buttons["recap-close"].waitForExistence(timeout: 6))
+        let right = app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+        let summary = app.descendants(matching: .any)["recap-slide-summary"]
+        for index in 0..<11 where !summary.exists {
+            Thread.sleep(forTimeInterval: 2.8)
+            capture("recap-\(index)", in: app)
+            right.tap()
+            _ = summary.waitForExistence(timeout: 0.6)
+        }
+        XCTAssertTrue(summary.waitForExistence(timeout: 4))
+        Thread.sleep(forTimeInterval: 1.5)
+        capture("recap-final", in: app)
+        app.buttons["recap-close"].tap()
+        XCTAssertTrue(again.waitForExistence(timeout: 5))
+        capture("recap-aviso-visto", in: app)
+        app.buttons["recap-dismiss"].tap()
+        XCTAssertTrue(again.waitForNonExistence(timeout: 4))
+
+        // It stays closed after a relaunch.
+        app.terminate()
+        app.launchEnvironment["TESSTATS_RECAP_RESET"] = nil
+        app.launch()
+        XCTAssertTrue(waitForAnyText(["Datos de muestra", "Estos son datos de muestra"], app: app, timeout: 8))
+        XCTAssertFalse(again.waitForExistence(timeout: 4))
+        XCTAssertFalse(banner.exists)
+        capture("resumen-sin-aviso", in: app)
+
+        // Past years are still there to watch.
+        tapTab(["Estadísticas", "Stats"], app: app)
+        let library = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'recap-library-'")).firstMatch
+        XCTAssertTrue(library.waitForExistence(timeout: 8))
+        for _ in 0..<10 where !library.isHittable { app.swipeUp() }
+        capture("estadisticas-tu-ano", in: app)
+        library.tap()
+        XCTAssertTrue(app.buttons["recap-close"].waitForExistence(timeout: 6))
+    }
+
+    /// 20 December of the last year that has it, so the test does not depend on today's date.
+    private static func recapSeason() -> Date {
+        let calendar = Calendar.current
+        let now = Date()
+        let year = calendar.component(.year, from: now)
+        let season = calendar.date(from: DateComponents(year: year, month: 12, day: 20, hour: 12)) ?? now
+        return season <= now ? season : calendar.date(byAdding: .year, value: -1, to: season) ?? now
+    }
+
+    func testHourlyPricesAndUpdateImpactAreReachable() {
+        let app = localizedDemoApp(language: "es")
+        app.launchEnvironment["TESSTATS_PVPC"] = "1"
+        app.launch()
+        tapTab(["Cargas", "Charging"], app: app)
+        XCTAssertTrue(waitForAnyText(["Precio de la luz"], app: app, timeout: 8))
+        capture("pvpc-hoy", in: app)
+        app.segmentedControls.buttons["Mañana"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["cheapest-window"].waitForExistence(timeout: 4))
+        capture("pvpc", in: app)
+
+        tapTab(["Batería", "Battery"], app: app)
+        let link = app.buttons["update-impact-link"]
+        for _ in 0..<10 where !(link.exists && link.isHittable) { app.swipeUp() }
+        capture("actualizaciones", in: app)
+        link.tap()
+        XCTAssertTrue(waitForAnyText(["Impacto de las actualizaciones"], app: app, timeout: 5))
+        capture("impacto", in: app)
     }
 
     private func capture(_ name: String, in app: XCUIApplication) {

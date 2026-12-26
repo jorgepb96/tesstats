@@ -308,8 +308,9 @@ struct TariffPlan: Codable, Equatable, Sendable, Identifiable, Hashable {
 /// Resolves what a charge costs. Resolution order:
 ///   1. TeslaMate's recorded cost (when it carries a real value),
 ///   2. the location's custom price override,
-///   3. the time-of-use tariff (time-weighted across the session), when enabled,
-///   4. the global default price.
+///   3. Spain's hourly PVPC price, when enabled, known for the whole session and not a fast charge,
+///   4. the time-of-use tariff (time-weighted across the session), when enabled,
+///   5. the global default price.
 enum ChargePriceInput {
     /// Empty or invalid text clears an override; zero is a valid explicit price for free
     /// chargers and must not fall back to the tariff or global default.
@@ -338,11 +339,19 @@ struct ChargePricing: Sendable, Equatable {
     /// Pre-plan band list. Bands may leave part of the day uncovered, and those minutes cost
     /// the default price — different semantics from a plan, so the two stay separate.
     var tariff: TimeOfUseTariff?
+    /// Real hourly prices (Spain's PVPC), before tax. They replace the plan for slow charging;
+    /// a fast charger is never billed at the home tariff.
+    var hourly: HourlyPrices?
+    var hourlyTaxPercent: Double
 
     init(defaultPricePerKwh: Double,
          perLocation: [String: Double] = [:],
          plan: TariffPlan? = nil,
-         tariff: TimeOfUseTariff? = nil) {
+         tariff: TimeOfUseTariff? = nil,
+         hourly: HourlyPrices? = nil,
+         hourlyTaxPercent: Double = 0) {
+        self.hourly = hourly
+        self.hourlyTaxPercent = hourlyTaxPercent
         self.defaultPricePerKwh = defaultPricePerKwh
         self.perLocation = perLocation
         self.plan = plan
@@ -359,7 +368,20 @@ struct ChargePricing: Sendable, Equatable {
                   perLocation: config.chargePricePerKwhByLocation,
                   plan: selected?.normalized(),
                   tariff: selected == nil && config.tariffEnabled && !config.tariffPeriods.isEmpty
-                      ? TimeOfUseTariff(periods: config.tariffPeriods) : nil)
+                      ? TimeOfUseTariff(periods: config.tariffPeriods) : nil,
+                  hourly: config.usesPVPC ? (config.demoMode ? PVPCPriceBook.demo : PVPCPriceBook.shared.prices) : nil,
+                  hourlyTaxPercent: config.effectivePVPCTaxPercent)
+    }
+
+    /// Sessions whose cost depends on the hourly price.
+    func wantsHourlyPrice(_ charge: ChargeRecord) -> Bool {
+        guard hourly != nil, !charge.isFastCharger, perLocation[charge.locationName] == nil else { return false }
+        return !((charge.cost ?? 0).isFinite && (charge.cost ?? 0) > 0)
+    }
+
+    private func hourlyPrice(for charge: ChargeRecord) -> Double? {
+        guard wantsHourlyPrice(charge) else { return nil }
+        return hourly?.average(for: charge.pricingInterval).map { $0 * (1 + hourlyTaxPercent / 100) }
     }
 
     /// Price applied to a location's *unpriced* sessions — its custom override or the default.
@@ -387,9 +409,11 @@ struct ChargePricing: Sendable, Equatable {
         if let override = perLocation[charge.locationName] {
             price = max(0, override)
             source = "location_override"
+        } else if let hourly = hourlyPrice(for: charge) {
+            price = max(0, hourly)
+            source = "pvpc"
         } else if plan != nil || tariff != nil {
-            let end = charge.endDate ?? charge.startDate.addingTimeInterval(Double(max(charge.durationMin, 1)) * 60)
-            let interval = DateInterval(start: charge.startDate, end: max(end, charge.startDate))
+            let interval = charge.pricingInterval
             price = max(0, plan?.averageBuyPrice(for: interval, defaultPrice: defaultPricePerKwh)
                 ?? tariff?.averagePrice(for: interval, defaultPrice: defaultPricePerKwh)
                 ?? defaultPricePerKwh)

@@ -79,6 +79,27 @@ struct ServerConfig: Codable, Equatable, Sendable {
     /// `id` of the plan in use. Empty (or unknown) means "no plan".
     var activeTariffPlanID: String = ""
 
+    /// Price slow charging with Spain's hourly regulated tariff. Off by default: it is the only
+    /// feature that contacts a server other than the user's own.
+    var pvpcEnabled: Bool = false
+    /// Tax added to the published price. Nil until edited, so a new default reaches everyone.
+    var pvpcTaxPercent: Double?
+    /// The published prices are in euros, so any other currency leaves the feature off.
+    var usesPVPC: Bool { pvpcEnabled && currencyCode == "EUR" }
+    var effectivePVPCTaxPercent: Double {
+        guard let value = pvpcTaxPercent, value.isFinite, (0...100).contains(value) else { return PVPC.defaultTaxPercent }
+        return value
+    }
+
+    // MARK: Mileage report
+    /// Money per km. Nil until edited, so the default can follow the currency.
+    var mileageRatePerKm: Double?
+    var mileageDriverName: String = ""
+    var mileagePlate: String = ""
+    var effectiveMileageRatePerKm: Double {
+        mileageRatePerKm ?? MileageReport.defaultRatePerKm(currency: currencyCode)
+    }
+
     // MARK: Push (optional microservice for immediate alerts)
     var pushEnabled: Bool = false
     var pushServiceURL: String = ""        // e.g. https://push.example.com
@@ -173,7 +194,7 @@ struct ServerConfig: Codable, Equatable, Sendable {
                 return "\(plan.id.uuidString):\(bands)"
             }
             .joined(separator: "|")
-        return "\(chargePricePerKwh)|\(fuelPricePerLiter)|\(fuelConsumptionLPer100km)|\(tariffEnabled)|\(activeTariffPlanID)|\(locations)|\(legacy)|\(plans)"
+        return "\(chargePricePerKwh)|\(fuelPricePerLiter)|\(fuelConsumptionLPer100km)|\(tariffEnabled)|\(activeTariffPlanID)|\(locations)|\(legacy)|\(plans)|\(usesPVPC)|\(effectivePVPCTaxPercent)"
     }
 
     // MARK: Tariff
@@ -286,6 +307,11 @@ extension ServerConfig {
         tariffPeriods = c.lenient(.tariffPeriods, tariffPeriods)
         tariffPlans = c.lenient(.tariffPlans, tariffPlans)
         activeTariffPlanID = c.lenient(.activeTariffPlanID, activeTariffPlanID)
+        pvpcEnabled = c.lenient(.pvpcEnabled, pvpcEnabled)
+        pvpcTaxPercent = (try? c.decodeIfPresent(Double.self, forKey: .pvpcTaxPercent)) ?? nil
+        mileageRatePerKm = (try? c.decodeIfPresent(Double.self, forKey: .mileageRatePerKm)) ?? nil
+        mileageDriverName = c.lenient(.mileageDriverName, mileageDriverName)
+        mileagePlate = c.lenient(.mileagePlate, mileagePlate)
         pushEnabled = c.lenient(.pushEnabled, pushEnabled)
         pushServiceURL = c.lenient(.pushServiceURL, pushServiceURL)
         liveActivityEnabled = c.lenient(.liveActivityEnabled, liveActivityEnabled)

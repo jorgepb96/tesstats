@@ -216,7 +216,7 @@ struct DemoDataProvider: Sendable {
             (workName, work, homeName, home, 14.3, 27, 148),
             (homeName, home, gymName, gym, 8.7, 18, 176)
         ]
-        return routes.enumerated().map { idx, r in
+        let recent = routes.enumerated().map { idx, r in
             let (oName, oCoord, dName, dCoord, dist, dur, wh) = r
             let start = cal.date(byAdding: .hour, value: -idx * 22 - 3, to: now) ?? now
             return DriveRecord(
@@ -242,6 +242,90 @@ struct DemoDataProvider: Sendable {
                 elevationProfile: elevation(steps: 12, seed: idx)
             )
         }
+
+        // Older commutes, so frequent routes have an average and a temperature trend to show.
+        let commutes = (0..<40).compactMap { idx -> DriveRecord? in
+            let outbound = idx.isMultiple(of: 2)
+            guard var drive = recent.first(where: { $0.originName == (outbound ? homeName : workName)
+                                                    && $0.destinationName == (outbound ? workName : homeName) }),
+                  let day = cal.date(byAdding: .day, value: -14 - (idx / 2) * 2, to: cal.startOfDay(for: now)),
+                  let start = cal.date(byAdding: .minute, value: outbound ? 8 * 60 + idx % 9 : 18 * 60 + idx % 11, to: day)
+            else { return nil }
+            let temperature = 12 + sin(Double(idx) / 5) * 9
+            let consumption = 152 + (12 - temperature) * 1.7 + Double((idx * 7) % 13) - 6
+            drive = DriveRecord(
+                id: 900 - idx, startDate: start, endDate: nil,
+                startAddress: drive.startAddress, endAddress: drive.endAddress,
+                startGeofence: drive.startGeofence, endGeofence: drive.endGeofence,
+                distanceKm: 14 + Double(idx % 5) * 0.1, durationMin: 23 + (idx * 5) % 9,
+                startBattery: 76, endBattery: 72, startUsableBattery: 75, endUsableBattery: 71,
+                startRangeKm: 298, endRangeKm: 279,
+                avgSpeedKmh: drive.avgSpeedKmh, maxSpeedKmh: drive.maxSpeedKmh,
+                maxPowerKw: drive.maxPowerKw, minPowerKw: drive.minPowerKw,
+                outsideTempAvg: temperature, insideTempAvg: 21,
+                energyConsumedKwh: nil,
+                startCoord: drive.startCoord, endCoord: drive.endCoord, path: drive.path,
+                consumptionWhPerKm: consumption, elevationProfile: drive.elevationProfile)
+            drive.endDate = start.addingTimeInterval(Double(drive.durationMin) * 60)
+            drive.energyConsumedKwh = consumption * drive.distanceKm / 1000
+            return drive
+        }
+        return recent + commutes + yearDrives(like: recent, now: now)
+    }
+
+    /// The rest of the year, older than everything above, so the year recap and the comparison
+    /// between versions have something to work with.
+    private static func yearDrives(like recent: [DriveRecord], now: Date) -> [DriveRecord] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: now)
+        return (0..<330).compactMap { idx -> DriveRecord? in
+            let daysAgo = 58 + idx
+            // Two or three rest days a week.
+            guard ![2, 5].contains(daysAgo % 7), !(daysAgo % 7 == 6 && idx.isMultiple(of: 2)),
+                  let day = cal.date(byAdding: .day, value: -daysAgo, to: today) else { return nil }
+            let isTrip = idx % 19 == 4
+            var drive = recent[idx % 4]
+            let start = cal.date(byAdding: .minute, value: (isTrip ? 10 : [8, 18, 19, 20][idx % 4]) * 60 + idx % 17, to: day) ?? day
+            let dayOfYear = Double(cal.ordinality(of: .day, in: .year, for: day) ?? 1)
+            let temperature = 16 - cos((dayOfYear - 20) / 365 * 2 * .pi) * 13 + Double(idx % 5) - 2
+            let distance = isTrip ? 160 + Double((idx * 37) % 290) : drive.distanceKm + Double(idx % 5) * 0.2
+            let consumption = 150 + abs(temperature - 21) * 1.5 + Double((idx * 7) % 15) - 7 + (isTrip ? 14 : 0)
+            drive = DriveRecord(
+                id: 800 - idx, startDate: start, endDate: nil,
+                startAddress: isTrip ? L("Home") : drive.startAddress, endAddress: isTrip ? "Valencia" : drive.endAddress,
+                startGeofence: isTrip ? L("Home") : drive.startGeofence, endGeofence: isTrip ? "Valencia" : drive.endGeofence,
+                distanceKm: distance, durationMin: isTrip ? Int(distance / 92 * 60) : drive.durationMin,
+                startBattery: 80, endBattery: max(12, 80 - Int(distance / 4.6)),
+                startUsableBattery: 79, endUsableBattery: max(11, 79 - Int(distance / 4.6)),
+                startRangeKm: nil, endRangeKm: nil,
+                avgSpeedKmh: isTrip ? 92 : drive.avgSpeedKmh, maxSpeedKmh: isTrip ? 121 : 88,
+                maxPowerKw: drive.maxPowerKw, minPowerKw: drive.minPowerKw,
+                outsideTempAvg: temperature, insideTempAvg: 21,
+                energyConsumedKwh: consumption * distance / 1000,
+                startCoord: drive.startCoord, endCoord: drive.endCoord, path: isTrip ? [] : drive.path,
+                consumptionWhPerKm: consumption, elevationProfile: drive.elevationProfile)
+            drive.endDate = start.addingTimeInterval(Double(drive.durationMin) * 60)
+            return drive
+        }
+    }
+
+    private static func yearCharges(now: Date) -> [ChargeRecord] {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: now)
+        return (0..<62).compactMap { idx -> ChargeRecord? in
+            let fast = idx % 6 == 3
+            guard let start = cal.date(byAdding: .minute, value: (fast ? 13 : 1) * 60 + idx % 40,
+                                       to: cal.date(byAdding: .day, value: -(24 + idx * 6), to: today) ?? today) else { return nil }
+            let energy = fast ? 38 + Double(idx % 9) : 26 + Double((idx * 5) % 13)
+            let minutes = fast ? 27 + idx % 8 : Int(energy / 7.2 * 60)
+            return ChargeRecord(
+                id: 1900 - idx, startDate: start, endDate: start.addingTimeInterval(Double(minutes) * 60),
+                address: fast ? "Supercharger Madrid" : L("Home"), geofence: fast ? "Supercharger Madrid" : L("Home"),
+                energyAddedKwh: energy, startBattery: 30, endBattery: 80, startRangeKm: nil, endRangeKm: nil,
+                durationMin: minutes, cost: fast ? energy * 0.52 : nil,
+                energyUsedKwh: energy / (fast ? 0.94 : 0.89), outsideTempAvg: 14, odometerKm: nil,
+                avgPowerKw: energy / (Double(minutes) / 60), coord: fast ? supercharger : home, isFastCharger: fast)
+        }
     }
 
     static func charges() -> [ChargeRecord] {
@@ -264,7 +348,7 @@ struct DemoDataProvider: Sendable {
             (homeName, home, 27.6, 52, 80, 280, 3.31, 11, false),
             ("Supercharger Madrid", supercharger, 40.1, 20, 79, 30, 21.05, 158, true)
         ]
-        return sessions.enumerated().map { idx, s in
+        let recent = sessions.enumerated().map { idx, s in
             // (the 8th tuple field was a peak hint; average is derived like the real DTO does)
             let (name, coord, energy, startB, endB, dur, cost, _, fast) = s
             let start = cal.date(byAdding: .hour, value: -idx * 30 - 6, to: now) ?? now
@@ -286,6 +370,7 @@ struct DemoDataProvider: Sendable {
                 coord: coord, isFastCharger: fast
             )
         }
+        return recent + yearCharges(now: now)
     }
 
     /// Realistic per-point charge curve for a demo session, so the detail view shows the real

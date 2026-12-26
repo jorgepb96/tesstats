@@ -13,6 +13,7 @@ struct NotificationPreferences: Codable, Sendable, Equatable {
     var lowBattery = true
     var lowBatteryThreshold = 20
     var softwareUpdate = true
+    var maintenance = true
     var geofence = true
     var sentryInferred = true
     /// Notify when Sentry Mode is armed or disarmed (the `sentry_mode` topic). Off by
@@ -60,6 +61,7 @@ extension NotificationPreferences {
         read(.lowBattery, &lowBattery)
         read(.lowBatteryThreshold, &lowBatteryThreshold)
         read(.softwareUpdate, &softwareUpdate)
+        read(.maintenance, &maintenance)
         read(.geofence, &geofence)
         read(.sentryInferred, &sentryInferred)
         read(.sentryArmedAlerts, &sentryArmedAlerts)
@@ -93,6 +95,7 @@ final class NotificationEngine {
     /// window is plenty; the inbox keeps only the first of each burst too.
     static let sentryCooldown: TimeInterval = 10 * 60
     private var lastSentryEventAt: Date?
+    private var maintenanceTask: Task<Void, Never>?
 
     init(defaults: UserDefaults = .standard, inbox: EventInboxStore? = nil) {
         self.defaults = defaults
@@ -122,6 +125,36 @@ final class NotificationEngine {
                  body: "\(charge.locationName) · \(L("Tap to enter the price for this charging location."))",
                  route: ChargeNotificationRoute(carID: carID, chargeID: charge.id))
         }
+    }
+
+    /// Replace every pending date reminder with the current plan. Runs are chained: reading the
+    /// pending list is asynchronous, so two overlapping runs could undo each other.
+    func scheduleMaintenance(_ items: [MaintenanceItem]) {
+        let plan = prefs.enabled && prefs.maintenance ? MaintenanceReminder.plan(for: items) : []
+        let previous = maintenanceTask
+        maintenanceTask = Task {
+            await previous?.value
+            let center = UNUserNotificationCenter.current()
+            let stale = await center.pendingNotificationRequests().map(\.identifier)
+                .filter { $0.hasPrefix(MaintenanceReminder.idPrefix) }
+            center.removePendingNotificationRequests(withIdentifiers: stale)
+            for reminder in plan {
+                let content = UNMutableNotificationContent()
+                content.title = reminder.title
+                content.body = reminder.body
+                content.sound = .default
+                let when = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.date)
+                let trigger = UNCalendarNotificationTrigger(dateMatching: when, repeats: false)
+                try? await center.add(UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger))
+            }
+        }
+    }
+
+    func postMaintenance(_ item: MaintenanceItem, odometerKm: Double, units: Units) {
+        guard let left = item.remainingKm(odometerKm: odometerKm) else { return }
+        post(id: "maintenance-km-\(item.id.uuidString)", title: item.title,
+             body: left > 0 ? L("Due in \(units.distance(km: left, digits: 0)).")
+                            : L("Overdue by \(units.distance(km: -left, digits: 0))."))
     }
 
     /// Restore notification preferences to their defaults (used by "Delete all data").
@@ -350,6 +383,7 @@ final class NotificationEngine {
         case "geofence-enter", "geofence-exit": "mappin.and.ellipse"
         case "sentry", "sentry-armed", "sentry-disarmed": "video.fill"
         case "notification-test": "checkmark.circle.fill"
+        case _ where id.hasPrefix("maintenance-"): "wrench.and.screwdriver.fill"
         default: "bell"
         }
     }

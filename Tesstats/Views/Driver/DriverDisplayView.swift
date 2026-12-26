@@ -111,7 +111,7 @@ struct DriverDisplayView: View {
         return currentTripConsumption.energyKWh * price
     }
     private var tripPricingRunID: String {
-        "\(env.history.revision)|\(env.settings.config.tripPricingSignature)|\(env.live.currentState?.batteryLevel ?? -1)"
+        "\(env.history.revision)|\(env.tripPricingSignature)|\(env.live.currentState?.batteryLevel ?? -1)"
     }
     private var forcedScheme: ColorScheme? {
         switch config.appearance {
@@ -171,7 +171,7 @@ struct DriverDisplayView: View {
         .task(id: tripPricingRunID) {
             let drives = env.history.drives
             let charges = env.history.charges
-            let pricing = ChargePricing(config: env.settings.config)
+            let pricing = env.chargePricing
             let fuelPrice = env.settings.config.fuelPricePerLiter
             let fuelConsumption = env.settings.config.fuelConsumptionLPer100km
             let capacity = env.history.battery.last?.usableCapacityKwh

@@ -15,6 +15,9 @@ final class AppEnvironment {
     let history: HistoryViewModel
     let driverBluetooth: DriverBluetoothTelemetryService
     let tripTags = TripTagStore()
+    let maintenance = MaintenanceStore()
+    let pvpc = PVPCStore()
+    let recap = YearRecapStore()
     let tester = ConnectionTester()
     var pushRegistrationState: PushRegistrationState = .disabled
     var pushRegistrationError: String?
@@ -42,6 +45,20 @@ final class AppEnvironment {
             notifications?.processCharges(charges, carID: carID, server: settings.config.apiBaseURL,
                                           prices: settings.config.chargePricePerKwhByLocation)
         }
+        let announceCosts = self.history.onChargesLoaded
+        self.history.onChargesLoaded = { [weak self] charges, carID in
+            announceCosts?(charges, carID)
+            self?.backfillPVPC()
+        }
+        self.history.onDrivesLoaded = { [weak self] drives in
+            guard let self else { return }
+            tripTags.applyRules(to: drives)
+            maintenance.attachVIN(for: maintenanceCar())
+        }
+        self.live.onOdometer = { [weak self] carID, odometer in
+            self?.announceMaintenance(carID: carID, odometerKm: odometer)
+        }
+        self.maintenance.onChange = { [weak self] _ in self?.scheduleMaintenance() }
     }
 
     /// Start the live pipeline and ask for notification permission once configured.
@@ -61,6 +78,8 @@ final class AppEnvironment {
         }
         WatchBridge.shared.activate()   // keep the paired watch fed with live snapshots
         #endif
+        if settings.config.demoMode { maintenance.seedDemoIfNeeded() }
+        scheduleMaintenance()
         guard settings.isConfigured else { return }
         live.start()
         inbox.seedWelcomeIfNeeded()
@@ -93,6 +112,8 @@ final class AppEnvironment {
             config.driverDisplay.appearance = appearance
         }
 
+        if env["TESSTATS_RECAP_RESET"] == "1" { recap.clear() }
+        if env["TESSTATS_PVPC"] == "1" { config.pvpcEnabled = true }
         if let hidden = env["TESSTATS_DRIVER_HIDDEN_MODULES"] {
             config.driverDisplay.hiddenModules = hidden.split(separator: ",")
                 .compactMap { DriverDisplayModule(rawValue: String($0)) }
@@ -186,6 +207,69 @@ final class AppEnvironment {
         #endif
     }
 
+    // MARK: - Charge pricing
+
+    /// Use this from views: reading the revision re-prices the screen when prices arrive.
+    var chargePricing: ChargePricing {
+        _ = pvpc.revision
+        return ChargePricing(config: settings.config)
+    }
+    var tripPricingSignature: String { "\(settings.config.tripPricingSignature)|\(pvpc.revision)" }
+
+    /// The prices on show, or nil while the feature is off.
+    var hourlyPrices: HourlyPrices? { chargePricing.hourly }
+
+    private var downloadsPVPC: Bool { settings.config.usesPVPC && !settings.config.demoMode }
+
+    func refreshPVPC(force: Bool = false) async {
+        guard downloadsPVPC else { return }
+        await pvpc.refreshUpcoming(force: force)
+    }
+
+    func backfillPVPC() {
+        guard downloadsPVPC else { return }
+        pvpc.backfill(charges: history.charges, pricing: ChargePricing(config: settings.config))
+    }
+
+    /// Call after switching the feature on or off.
+    func applyPVPCChange() {
+        guard downloadsPVPC else { return pvpc.stop() }
+        backfillPVPC()
+        Task { await refreshPVPC() }
+    }
+
+    // MARK: - Year recap
+
+    /// Whose recap has been seen or dismissed.
+    var recapCar: YearRecapCar {
+        YearRecapCar(source: MaintenanceStore.source(for: settings.config.historySourceIdentity),
+                     carID: live.resolvedCarID ?? settings.config.selectedCarID ?? 1)
+    }
+
+    // MARK: - Maintenance
+
+    /// The car on screen by default. The VIN is only known for the car whose history is loaded.
+    func maintenanceCar(id: Int? = nil) -> MaintenanceCar {
+        let carID = id ?? live.resolvedCarID ?? settings.config.selectedCarID ?? 1
+        let info = history.carInfo
+        return MaintenanceCar(source: MaintenanceStore.source(for: settings.config.historySourceIdentity),
+                              carID: carID, vin: info?.id == carID ? info?.vin : nil)
+    }
+
+    /// Date reminders are handed to the system in advance. Demo ones never leave the app.
+    func scheduleMaintenance() {
+        notifications.scheduleMaintenance(maintenance.items.filter { $0.source != MaintenanceStore.demoSource })
+    }
+
+    /// Distance reminders can only fire while the app is receiving the odometer.
+    private func announceMaintenance(carID: Int, odometerKm: Double) {
+        guard !settings.config.demoMode, notifications.prefs.enabled, notifications.prefs.maintenance else { return }
+        let units = Units(config: settings.config)
+        for item in maintenance.crossings(car: maintenanceCar(id: carID), odometerKm: odometerKm) {
+            notifications.postMaintenance(item, odometerKm: odometerKm, units: units)
+        }
+    }
+
     func sendTestPush() async {
         guard settings.config.pushEnabled, !settings.config.pushServiceURL.isEmpty else { return }
         let service = PushService(baseURL: settings.config.pushServiceURL,
@@ -253,6 +337,7 @@ final class AppEnvironment {
     func enableDemoMode() {
         settings.config = .demo
         settings.save()
+        maintenance.seedDemoIfNeeded()
         tripTags.scope(to: settings.config.historySourceIdentity)
         history.reset()
         live.restart()
@@ -261,6 +346,7 @@ final class AppEnvironment {
     /// Clear only the offline cache (downloaded history + snapshots). Configuration is kept.
     func clearCache() {
         cache.clearAll()
+        pvpc.clear()
         history.reset()
     }
 
@@ -275,6 +361,9 @@ final class AppEnvironment {
         cache.clearAll()
         history.reset()
         tripTags.clear()
+        maintenance.clear()
+        pvpc.clear()
+        recap.clear()
         WidgetBridge.clearAll()
         live.restart()
     }

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="site/assets/brand/logo.svg" width="320" alt="Tesstats logo">
+</p>
+
 # Tesstats
 
 **A beautiful, read‑only stats app for your Tesla — powered by your own [TeslaMate](https://github.com/teslamate-org/teslamate) server.**
@@ -52,6 +56,12 @@ Tesstats shows your car's live status, trips, charging sessions, battery health 
 * **Live dashboard** — battery %, range, charging power, climate, locks/sentry, tire pressure, location, active route.
 * **Driver Display** — a configurable portrait or landscape driving view with optional read-only Tesla Bluetooth telemetry and automatic fallback to iPhone GPS/TeslaMate, plus gear, power/regen, battery, route context, a full-screen map and safety alerts.
 * **Trips** — every drive with distance, duration, consumption, a map and an elevation profile. Tag trips **Work/Personal** (kept on-device) and filter or export by tag.
+* **Frequent routes** — trips you repeat (same origin and destination, 3 times or more) grouped with your average consumption, cost and duration, the effect of temperature, and how each trip compares.
+* **Mileage report** — a monthly PDF of your Work trips with a rate per km or mile. Tag a frequent route once and its past and future trips are tagged for you.
+* **Maintenance reminders** — by distance, by date or both: tyre rotation, cabin filter, inspections, end of warranty… Date reminders arrive with the app closed; distance ones when the app next reads the odometer. Stored only on the device.
+* **Hourly electricity price (Spain, optional)** — costs home charging with the real PVPC price of each hour, and shows the cheapest hours to plug in today and tomorrow.
+* **Your year** — in December and January, a full-screen story of your year: distance, days on the road, favorite route, charging, savings, records. Every screen can be shared as a picture, without place names. Past years stay in Stats.
+* **Impact of updates** — consumption before and after each firmware version, matching trips of similar length and temperature, and saying so when there are too few to tell.
 * **Charging** — every session with energy, cost, AC/DC, and a **real charge curve** (kW vs %SoC) for fast charges — drag on the curve to inspect any point.
 * **Monthly charging costs** — a bar chart and period total with searchable multi-location selection and inclusive day, month or year ranges. Its filters are independent of the session list; the block can be moved or hidden.
 * **Cost estimates** — flat price per kWh, per-location overrides, and **time-of-use tariffs** (cheap night bands, bands may cross midnight).
@@ -297,7 +307,7 @@ provides separate local and remote notification tests.
 ## Privacy & security
 
 * **No vehicle control.** Tesstats subscribes to MQTT, reads the API and can optionally request driving telemetry using Tesla's Vehicle Monitor Bluetooth role. It contains no vehicle-control operations.
-* **No cloud, no telemetry, no trackers.** It talks only to *your* server.
+* **No cloud, no telemetry, no trackers.** It talks only to *your* server. The one exception is optional and off by default: with *PVPC hourly price* on, it downloads public prices from Red Eléctrica (`apidatos.ree.es`), sending only the dates it needs.
 * **Encryption by default.** MQTT is always `mqtts`/`wss`; the API must be `https` unless you explicitly allow plain `http` on your LAN.
 * **Secrets in the Keychain.** Passwords never touch plain files; backups are AES‑256 encrypted with your own password.
 
