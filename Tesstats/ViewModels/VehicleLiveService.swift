@@ -18,6 +18,9 @@ final class VehicleLiveService {
     let driverTrip = DriverTripDistanceEstimator()
     let driverConsumption = DriverTripConsumptionStore()
 
+    /// New odometer reading (km) for a car.
+    var onOdometer: ((Int, Double) -> Void)?
+
     private let settings: SettingsStore
     private let notifications: NotificationEngine
     private let cache: CacheStore
@@ -319,6 +322,7 @@ final class VehicleLiveService {
         states[carID] = current
         upsertCar(from: current)
         notifications.process(previous: previous, current: current, carName: name(for: carID, hint: current.displayName))
+        reportOdometer(previous: previous, current: current)
         saveCacheThrottled(current)
         pushToWidgets(previous: previous, current: current)
     }
@@ -337,8 +341,14 @@ final class VehicleLiveService {
         driverConsumption.ingest(previous: previous, current: snapshot)
         upsertCar(from: snapshot)
         notifications.process(previous: previous, current: snapshot, carName: name(for: snapshot.carID, hint: snapshot.displayName))
+        reportOdometer(previous: previous, current: snapshot)
         saveCacheThrottled(snapshot)
         pushToWidgets(previous: previous, current: snapshot)
+    }
+
+    private func reportOdometer(previous: VehicleState?, current: VehicleState) {
+        guard let odometer = current.odometer, odometer != previous?.odometer else { return }
+        onOdometer?(current.carID, odometer)
     }
 
     /// Mirror the actively-selected car to the home/lock widgets and the charging Live Activity.

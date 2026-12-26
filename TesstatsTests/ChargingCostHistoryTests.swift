@@ -88,7 +88,7 @@ final class ChargingCostHistoryTests: XCTestCase {
 
     func testNewBlockAppearsInExistingCustomLayoutsAndCanBeHidden() {
         let old = SectionLayoutState(order: ["filters", "totals", "list", "map", "places"])
-        XCTAssertEqual(SectionLayout.resolved(ChargingBlock.self, layout: old)[1], .monthlyCost)
+        XCTAssertEqual(SectionLayout.resolved(ChargingBlock.self, layout: old).prefix(3), [.filters, .prices, .monthlyCost])
         var hidden = old
         hidden.hidden = ["monthlyCost"]
         XCTAssertFalse(SectionLayout.visible(ChargingBlock.self, layout: hidden).contains(.monthlyCost))

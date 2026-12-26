@@ -63,6 +63,7 @@ struct SettingsView: View {
                     appearanceSection($settings)
                     preferencesSection($settings)
                     tariffSection($settings)
+                    pvpcSection($settings)
                     dashboardLayoutSection($settings)
                 case .notifications:
                     notificationsSection($notifications)
@@ -78,6 +79,7 @@ struct SettingsView: View {
                     storageSection
                 case .vehicle:
                     vehiclesSection($settings)
+                    if !isOnboarding { maintenanceSection }
                     demoSection($settings)
                     aboutSection
                 }
@@ -88,6 +90,7 @@ struct SettingsView: View {
             .onChange(of: notifications.prefs) { _, _ in
                 env.notifications.persist()
                 env.enablePushIfNeeded()
+                env.scheduleMaintenance()
             }
         }
         .background(Brand.background.ignoresSafeArea())
@@ -411,6 +414,16 @@ struct SettingsView: View {
         }
     }
 
+    private var maintenanceSection: some View {
+        Section {
+            NavigationLink { MaintenanceView() } label: {
+                Label(L("Maintenance"), systemImage: "wrench.and.screwdriver")
+            }
+        } footer: {
+            Text(L("Reminders by distance or date."))
+        }
+    }
+
     private func appearanceSection(_ settings: Bindable<SettingsStore>) -> some View {
         Section {
             Picker(L("Theme"), selection: settings.config.appearance) {
@@ -543,6 +556,39 @@ struct SettingsView: View {
         }
     }
 
+    /// Spain only, and the one feature that talks to a third-party server, so it says so.
+    @ViewBuilder
+    private func pvpcSection(_ settings: Bindable<SettingsStore>) -> some View {
+        if env.settings.config.currencyCode == "EUR" {
+            Section {
+                Toggle(L("PVPC hourly price"), isOn: settings.config.pvpcEnabled)
+                    .tint(Brand.action)
+                    .accessibilityIdentifier("pvpc-toggle")
+                if env.settings.config.pvpcEnabled {
+                    HStack {
+                        Text(L("Taxes")).foregroundStyle(Brand.textPrimary)
+                        Spacer()
+                        TextField("27.2", value: Binding(
+                            get: { env.settings.config.effectivePVPCTaxPercent },
+                            set: { env.settings.config.pvpcTaxPercent = $0 }), format: .number)
+                            .multilineTextAlignment(.trailing)
+                            .keyboardTypeDecimal()
+                            .frame(width: 80)
+                        Text("%").font(.caption).foregroundStyle(Brand.textTertiary)
+                    }
+                }
+            } header: {
+                Text(L("Spain"))
+            } footer: {
+                Text(L("For the regulated PVPC tariff. Prices slow charging without a recorded cost by the real price of each hour, and shows the cheapest hours in Charging. Prices come from Red Eléctrica (apidatos.ree.es): the app sends it only the dates it needs, never your car or your trips. Taxes are electricity tax and VAT; change them if your bill differs. The fixed charge for contracted power is not included."))
+            }
+            .onChange(of: env.settings.config.pvpcEnabled) { _, _ in
+                env.settings.save()
+                env.applyPVPCChange()
+            }
+        }
+    }
+
     private var activePlanLabel: String {
         guard let plan = env.settings.config.activeTariff else { return L("None") }
         return plan.name.isEmpty ? L("Untitled plan") : plan.name
@@ -624,6 +670,7 @@ struct SettingsView: View {
                 Toggle(L("Left unplugged"), isOn: notifications.prefs.leftUnplugged).tint(Brand.action)
                 Toggle(L("Plugged in, not charging"), isOn: notifications.prefs.pluggedNotCharging).tint(Brand.action)
                 Toggle(L("Open doors / unlocked"), isOn: notifications.prefs.openingsOrUnlocked).tint(Brand.action)
+                Toggle(L("Maintenance reminders"), isOn: notifications.prefs.maintenance).tint(Brand.action)
                 Toggle(L("Software updates"), isOn: notifications.prefs.softwareUpdate).tint(Brand.action)
                 Toggle(L("Geofence enter / exit"), isOn: notifications.prefs.geofence).tint(Brand.action)
                 Toggle(L("Possible Sentry (inferred)"), isOn: notifications.prefs.sentryInferred).tint(Brand.action)

@@ -274,6 +274,9 @@ final class SettingsPersistenceTests: XCTestCase {
             layout: SectionLayoutState(order: legacyOrder, hidden: []))
 
         XCTAssertEqual(Array(resolved.prefix(4)), [.overview, .quickStats, .lastDrive, .activity])
-        XCTAssertEqual(resolved.dropFirst(4).map(\.rawValue), legacyOrder)
+        // Maintenance, added later, slots in next to its default neighbour.
+        var expected = legacyOrder
+        expected.insert("maintenance", at: expected.firstIndex(of: "vehicle")!)
+        XCTAssertEqual(resolved.dropFirst(4).map(\.rawValue), expected)
     }
 }

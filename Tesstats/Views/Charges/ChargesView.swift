@@ -55,7 +55,7 @@ struct ChargesView: View {
                 range: range,
                 typeFilter: typeFilter,
                 visibleCount: visibleCount,
-                pricing: ChargePricing(config: env.settings.config),
+                pricing: env.chargePricing,
                 unitsSignature: env.settings.config.unitsSignature,
                 efficiencyWhPerKm: env.history.efficiency.avgWhPerKm,
                 fuelPricePerLiter: env.settings.config.fuelPricePerLiter,
@@ -66,7 +66,7 @@ struct ChargesView: View {
     /// too much work for the main actor, which is also servicing the live MQTT feed. It runs on
     /// a background task and lands in one assignment.
     private func rebuild() async {
-        let pricing = ChargePricing(config: env.settings.config)
+        let pricing = env.chargePricing
         let units = units
         let charges = env.history.charges
         let search = search
@@ -220,6 +220,8 @@ struct ChargesView: View {
         switch block {
         case .filters:
             filterBar
+        case .prices:
+            if let prices = env.hourlyPrices { HourlyPriceCard(prices: prices, units: units) }
         case .monthlyCost:
             ChargingCostHistoryCard()
         case .map:
@@ -281,7 +283,7 @@ struct ChargesView: View {
     /// Effective cost of one session — recorded where present, otherwise the location's custom
     /// price, the time-of-use tariff, or the global default.
     private func effectiveCost(_ charge: ChargeRecord) -> Double {
-        ChargePricing(config: env.settings.config).cost(for: charge)
+        env.chargePricing.cost(for: charge)
     }
 
     private func refresh() async {

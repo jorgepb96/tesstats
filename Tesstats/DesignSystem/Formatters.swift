@@ -151,6 +151,12 @@ struct Units: Sendable {
         }
     }
 
+    /// The bare number behind `consumption(whPerKm:)`, for chart axes.
+    func consumptionValue(whPerKm: Double) -> Double {
+        let perUnit = distance == .imperial ? whPerKm * Self.kmPerMile : whPerKm
+        return consumptionUnit == .whPerKm ? perUnit : perUnit / 10
+    }
+
     // Temperature
     func temperature(c: Double?) -> String {
         guard let c else { return "—" }

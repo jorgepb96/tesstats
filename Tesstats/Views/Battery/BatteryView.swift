@@ -16,6 +16,7 @@ struct BatteryView: View {
     /// and once more per frame of a chart scrub.
     @State private var curve = BatteryCurve()
     @State private var curveReady = false
+    @State private var impacts: [UpdateImpact] = []
 
     private struct CurveKey: Equatable {
         var revision: Int
@@ -65,6 +66,13 @@ struct BatteryView: View {
         }
         .task(id: carID) { await env.history.loadIfNeeded(carID: carID) }
         .task(id: curveKey) { await rebuildCurve() }
+        .task(id: env.history.revision) {
+            let updates = env.history.updates, drives = env.history.drives
+            let fresh = await Task.detached(priority: .utility) {
+                UpdateImpactEngine.impacts(updates: updates, drives: drives)
+            }.value
+            if !Task.isCancelled { impacts = fresh }
+        }
     }
 
     @ViewBuilder
@@ -195,9 +203,28 @@ struct BatteryView: View {
                         Text(u.version).font(.subheadline.weight(.medium)).foregroundStyle(Brand.textPrimary)
                             .lineLimit(1).minimumScaleFactor(0.7)
                         Spacer(minLength: 10)
+                        if let impact = impacts.first(where: { $0.id == u.id }) {
+                            UpdateImpactBadge(impact: impact, units: units)
+                        }
                         Text(units.shortDate(u.startDate)).font(.caption.weight(.medium)).foregroundStyle(Brand.textSecondary)
                     }
                     if u.id != shown.last?.id { Divider().overlay(Brand.hairline) }
+                }
+                if !impacts.isEmpty {
+                    Divider().overlay(Brand.hairline)
+                    NavigationLink {
+                        UpdateImpactView(impacts: impacts, units: units)
+                    } label: {
+                        HStack {
+                            Text(L("Consumption before and after each version"))
+                                .font(.subheadline.weight(.medium)).foregroundStyle(Brand.action)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Brand.textTertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("update-impact-link")
                 }
             }
             .card()

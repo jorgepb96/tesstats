@@ -65,6 +65,8 @@ final class HistoryViewModel {
     private let cache: CacheStore
     private var loadedCarID: Int?
     var onChargesLoaded: (([ChargeRecord], Int) -> Void)?
+    /// Runs before new trips are published, so rule-made tags appear together with them.
+    var onDrivesLoaded: (([DriveRecord]) -> Void)?
     /// Guards against two screens' `.task` blocks starting the same load at once.
     private var inFlight: Task<Void, Never>?
     private var inFlightCarID: Int?
@@ -108,6 +110,7 @@ final class HistoryViewModel {
     /// Publish a whole derived payload in one assignment — one observation notification, one
     /// redraw, instead of eight.
     private func apply(_ payload: HistoryPayload, usingCache: Bool) {
+        if !payload.drives.isEmpty { onDrivesLoaded?(payload.drives) }
         drives = payload.drives
         charges = payload.charges
         battery = payload.battery

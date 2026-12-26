@@ -240,6 +240,12 @@ struct ChargeDetailView: View {
                     .font(.caption).foregroundStyle(Brand.textTertiary)
                 Text(L("This session uses the cost TeslaMate recorded. Your price applies to sessions here that have none."))
                     .font(.caption2).foregroundStyle(Brand.textTertiary)
+            } else if pricing.resolution(for: charge).source == "pvpc" {
+                Label(L("PVPC hourly price"), systemImage: "bolt.badge.clock")
+                    .font(.caption).foregroundStyle(Brand.textTertiary)
+            } else if pricing.wantsHourlyPrice(charge) {
+                Text(L("PVPC prices for these hours are not available yet, so this cost uses your other prices."))
+                    .font(.caption2).foregroundStyle(Brand.textTertiary)
             } else if let plan = env.settings.config.activeTariff, storedPrice == nil {
                 Label(L("Tariff plan: \(plan.name.isEmpty ? L("Untitled plan") : plan.name)"), systemImage: "clock")
                     .font(.caption).foregroundStyle(Brand.textTertiary)
@@ -263,7 +269,7 @@ struct ChargeDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var pricing: ChargePricing { ChargePricing(config: env.settings.config) }
+    private var pricing: ChargePricing { env.chargePricing }
     private var storedPrice: Double? { env.settings.config.chargePricePerKwhByLocation[charge.locationName] }
 
     private func savePrice() {

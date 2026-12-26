@@ -33,10 +33,22 @@ struct ExportSheet: View {
                                  url: ExportService.drivesFile(drives, format: format, tags: env.tripTags.tags))
                         shareRow(L("Charging"), count: charges.count, systemImage: "bolt.fill",
                                  url: ExportService.chargesFile(charges, format: format,
-                                     pricing: ChargePricing(config: env.settings.config),
+                                     pricing: env.chargePricing,
                                      currencyCode: env.settings.config.currencyCode))
                     } header: {
                         Text(L("Export"))
+                    }
+
+                    if !env.history.drives.isEmpty {
+                        Section {
+                            NavigationLink { MileageReportView() } label: {
+                                Label(L("Mileage report (PDF)"), systemImage: "doc.richtext")
+                                    .foregroundStyle(Brand.textPrimary)
+                            }
+                            .accessibilityIdentifier("open-mileage-report")
+                        } footer: {
+                            Text(L("One month of trips with a rate per distance, ready to hand in."))
+                        }
                     }
                 }
                 .formStyle(.grouped)

@@ -8,6 +8,8 @@ struct TripDetailView: View {
     let drive: DriveRecord
     let units: Units
     let cost: TripCost?
+    /// The frequent route this trip belongs to, if any.
+    var route: FrequentRoute?
 
     /// The drive's real recorded GPS positions (from TeslaMateApi's drive-details endpoint,
     /// or the demo record's own path). The route is drawn straight from these — no geocoding.
@@ -28,6 +30,9 @@ struct TripDetailView: View {
                     routeCard
                     tagCard
                     statsCard
+                    if let route, let comparison = route.comparison(for: drive) {
+                        RouteComparisonCard(route: route, comparison: comparison, units: units)
+                    }
                     tripCostCard
                     telemetryCard
                     if elevationProfile.count > 1 { elevationCard }
@@ -151,7 +156,7 @@ struct TripDetailView: View {
                 }
             }
             .pickerStyle(.segmented)
-            Text(L("Stored only on this device — useful to separate business mileage. Included in CSV/JSON exports."))
+            Text(L("Stored only on this device — useful to separate business mileage. Included in exports and in the mileage report."))
                 .font(.caption2).foregroundStyle(Brand.textTertiary)
         }
         .card()

@@ -59,7 +59,10 @@ struct DashboardView: View {
             GeometryReader { proxy in
                 let contentWidth = max(0, proxy.size.width - Metrics.screenPadding * 2)
                 ScrollView {
-                    dashboardGrid(state, width: contentWidth)
+                    VStack(spacing: Metrics.cardSpacing) {
+                        YearRecapBanner()
+                        dashboardGrid(state, width: contentWidth)
+                    }
                         .frame(width: contentWidth, alignment: .topLeading)
                         .padding(.horizontal, Metrics.screenPadding)
                         .padding(.top, 8)
@@ -231,6 +234,7 @@ struct DashboardView: View {
         case .climate: ClimateCard(state: state, units: units)
         case .security: SecurityCard(state: state)
         case .tpms: TPMSCard(state: state, units: units)
+        case .maintenance: MaintenanceCard(units: units)
         case .location: LocationCard(state: state, units: units)
         case .route: if state.activeRouteDestination != nil { RouteCard(state: state, units: units) }
         case .vehicle: VehicleInfoCard(info: env.history.carInfo, state: state, units: units)
@@ -340,7 +344,7 @@ private struct LastDriveDashboardCard: View {
 enum DashboardCard: String, Codable, SectionBlock {
     // Default order: what the car is doing now, then where it is, then reference info.
     case overview, quickStats, lastDrive, activity
-    case battery, charging, driving, route, location, climate, security, sentry, tpms, vehicle, software
+    case battery, charging, driving, route, location, climate, security, sentry, tpms, maintenance, vehicle, software
 
     var title: String {
         switch self {
@@ -355,6 +359,7 @@ enum DashboardCard: String, Codable, SectionBlock {
         case .climate: L("Climate")
         case .security: L("Security")
         case .tpms: L("Tire pressure")
+        case .maintenance: L("Maintenance")
         case .location: L("Location")
         case .route: L("Active route")
         case .vehicle: L("Vehicle")
@@ -374,6 +379,7 @@ enum DashboardCard: String, Codable, SectionBlock {
         case .climate: "thermometer.medium"
         case .security: "lock.shield"
         case .tpms: "gauge.with.dots.needle.bottom.50percent"
+        case .maintenance: "wrench.and.screwdriver"
         case .location: "mappin.and.ellipse"
         case .route: "arrow.triangle.turn.up.right.diamond"
         case .vehicle: "car.fill"
@@ -396,6 +402,7 @@ enum DashboardCard: String, Codable, SectionBlock {
         case .security: L("Locks, windows, doors and trunks.")
         case .sentry: L("Sentry banner detected on the car's screen.")
         case .tpms: L("Pressure for each tyre.")
+        case .maintenance: L("Reminders by distance or date.")
         case .vehicle: L("Model, VIN, colour and wheels.")
         case .software: L("Installed firmware and pending updates.")
         }

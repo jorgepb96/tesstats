@@ -13,6 +13,7 @@ The currency and applied effective price per kWh are included. Cost sources are:
 
 - `recorded`: a usable recorded TeslaMate total, following the app's existing precedence.
 - `location_override`: the user's price for the location, including explicit free charging.
+- `pvpc`: Spain's hourly regulated price for slow charging, time-weighted over the session, with the configured tax.
 - `time_of_use`: the selected plan or legacy tariff, time-weighted over the session.
 - `default_price`: the configured default price per kWh.
 
