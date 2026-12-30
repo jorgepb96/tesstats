@@ -73,7 +73,7 @@ Tesstats shows your car's live status, trips, charging sessions, battery health 
 * **Battery health** — degradation over time (max range at 100 %, capacity, % lost) plus a **battery-over-time** chart for the last 7/30 days.
 * **Statistics** — monthly trends with a **year-over-year overlay**, this-month-vs-last, records, cost per 100 km, CO₂ saved, consumption vs temperature, phantom drain, charging by location, and an interactive calendar heatmap.
 * **Notifications** — charging started/complete, charge limit reached, low tire pressure, doors/unlocked, geofence, software updates, quiet hours.
-* **Apple goodies** — Home Screen & Lock Screen **widgets**, a **Live Activity** for charging (Dynamic Island), **Siri/Shortcuts** ("What's my battery?"), and an **Apple Watch** companion app (battery, range, charging — when built from source/Xcode; sideloaded installs can't provision watch apps).
+* **Apple goodies** — Home Screen & Lock Screen **widgets**, a **Live Activity** for charging (Dynamic Island), **Siri/Shortcuts** ("What's my battery?"), and an **Apple Watch** companion app (battery, range, charging).
 * **Multi‑car**, offline cache with **incremental sync**, light/encrypted backups, CSV/JSON/GPX export, English & Spanish.
 * On **Mac** it can live in the **menu bar** and keep notifying in the background.
 
@@ -269,24 +269,19 @@ Tap **Test connection** to check both MQTT and the API (in API‑only mode: the 
 
 ## Installing Tesstats
 
-### iPhone / iPad — via AltStore (sideloading)
+### iPhone / iPad — via TestFlight
 
-Tesstats isn't on the App Store, so you install the `.ipa` with **[AltStore](https://altstore.io)** (or SideStore), which re‑signs it with your own free Apple ID.
+The public beta is free and installs through **TestFlight**, Apple's own beta‑testing app.
 
-1. Install AltStore on your device (follow the instructions on altstore.io).
-2. In AltStore → **Sources → +**, add this source URL:
-   ```
-   https://raw.githubusercontent.com/jorgepb96/tesstats/main/altstore.json
-   ```
-3. Open the **Tesstats** source and tap **Get / Install**.
+1. Install **[TestFlight](https://apps.apple.com/app/testflight/id899247664)** from the App Store.
+2. Open the **[Tesstats invitation](https://testflight.apple.com/join/pc7ywfgu)** on your iPhone or iPad.
+3. Tap **Accept**, then **Install**.
 
-> Or download `Tesstats.ipa` directly from the [latest release](https://github.com/jorgepb96/tesstats/releases/latest) and open it with AltStore.
+TestFlight tells you when a new build is available. Each beta build expires after 90 days, so keep it up to date.
 
-### Mac — via DMG
+### Mac
 
-1. Download `Tesstats-macOS.dmg` from the [latest release](https://github.com/jorgepb96/tesstats/releases/latest).
-2. Open it and drag **Tesstats** to **Applications**.
-3. The app is ad‑hoc signed (not notarized), so the first time **right‑click the app → Open → Open**.
+There is no public Mac download at the moment. You can run Tesstats on macOS 15+ by [building it from source](#build-from-source).
 
 On Mac you can close the window and Tesstats keeps running in the **menu bar**, showing live battery/range and sending notifications in the background.
 
