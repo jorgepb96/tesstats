@@ -6597,18 +6597,34 @@
         }
       }
     },
-    "Currency code" : {
+    "Currency" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Currency code"
+            "value" : "Currency"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Código de moneda"
+            "value" : "Moneda"
+          }
+        }
+      }
+    },
+    "Other currencies" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other currencies"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otras monedas"
           }
         }
       }

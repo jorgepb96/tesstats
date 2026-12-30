@@ -37,7 +37,8 @@ enum TripsBlock: String, SectionBlock {
 }
 
 enum ChargingBlock: String, SectionBlock {
-    case filters, prices, monthlyCost, totals, list, map, places
+    // `monthlyCost` has its own filters, so it sits below the totals that follow the filter bar.
+    case filters, prices, totals, monthlyCost, list, map, places
 
     var title: String {
         switch self {

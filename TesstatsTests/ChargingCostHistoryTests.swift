@@ -86,9 +86,18 @@ final class ChargingCostHistoryTests: XCTestCase {
         XCTAssertEqual(result.sessions, 4)
     }
 
+    func testMonthlyCostSitsBelowTotalsByDefaultButSavedOrderWins() {
+        XCTAssertEqual(SectionLayout.resolved(ChargingBlock.self, layout: SectionLayoutState()).prefix(4),
+                       [.filters, .prices, .totals, .monthlyCost])
+        let saved = ["filters", "prices", "monthlyCost", "totals", "list", "map", "places"]
+        XCTAssertEqual(SectionLayout.resolved(ChargingBlock.self, layout: SectionLayoutState(order: saved)).map(\.rawValue),
+                       saved)
+    }
+
     func testNewBlockAppearsInExistingCustomLayoutsAndCanBeHidden() {
         let old = SectionLayoutState(order: ["filters", "totals", "list", "map", "places"])
-        XCTAssertEqual(SectionLayout.resolved(ChargingBlock.self, layout: old).prefix(3), [.filters, .prices, .monthlyCost])
+        XCTAssertEqual(SectionLayout.resolved(ChargingBlock.self, layout: old).prefix(4),
+                       [.filters, .prices, .totals, .monthlyCost])
         var hidden = old
         hidden.hidden = ["monthlyCost"]
         XCTAssertFalse(SectionLayout.visible(ChargingBlock.self, layout: hidden).contains(.monthlyCost))

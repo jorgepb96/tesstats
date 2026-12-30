@@ -298,7 +298,7 @@ extension ServerConfig {
         rangeKind = c.lenient(.rangeKind, rangeKind)
         consumptionUnit = c.lenient(.consumptionUnit, consumptionUnit)
         pressureIsPsi = c.lenient(.pressureIsPsi, pressureIsPsi)
-        currencyCode = c.lenient(.currencyCode, currencyCode)
+        currencyCode = CurrencyOptions.normalized(c.lenient(.currencyCode, currencyCode))
         fuelPricePerLiter = c.lenient(.fuelPricePerLiter, fuelPricePerLiter)
         fuelConsumptionLPer100km = c.lenient(.fuelConsumptionLPer100km, fuelConsumptionLPer100km)
         chargePricePerKwh = c.lenient(.chargePricePerKwh, chargePricePerKwh)
