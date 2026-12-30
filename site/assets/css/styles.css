@@ -155,7 +155,6 @@ a {
   height: 24px;
   flex-shrink: 0;
   object-fit: contain;
-  filter: invert(1);
 }
 
 .nav-links {
@@ -1753,6 +1752,53 @@ a {
   border-color: rgba(255,255,255,.4);
   color: white;
   background: rgba(255,255,255,.08);
+}
+
+.button-kofi {
+  color: var(--accent);
+  background: white;
+  box-shadow: 0 12px 34px rgba(70,0,20,.28);
+  gap: 13px;
+}
+
+.button-kofi:hover {
+  background: #fff0f4;
+}
+
+.button-kofi span {
+  font-size: 15px;
+}
+
+.kofi-icon {
+  width: 27px;
+  height: 27px;
+  overflow: visible;
+}
+
+.kofi-steam,
+.kofi-handle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.kofi-cup {
+  fill: currentColor;
+}
+
+.kofi-heart {
+  fill: white;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button-kofi:hover .kofi-steam {
+    animation: kofi-steam 1.1s ease-in-out infinite;
+  }
+}
+
+@keyframes kofi-steam {
+  50% { opacity: .35; transform: translateY(-3px); }
 }
 
 .site-footer {
