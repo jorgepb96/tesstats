@@ -7,6 +7,10 @@
 **A beautiful, read‑only stats app for your Tesla — powered by your own [TeslaMate](https://github.com/teslamate-org/teslamate) server.**
 For iPhone, iPad and Mac.
 
+<p align="center">
+  <a href="https://ko-fi.com/tesstats"><img src="docs/images/kofi-button.svg" width="300" alt="Support Tesstats on Ko-fi"></a>
+</p>
+
 > [!IMPORTANT]
 > **This project is an unofficial community tool and is not affiliated with, endorsed by, or supported by the official TeslaMate project.**
 >
@@ -46,8 +50,9 @@ Tesstats shows your car's live status, trips, charging sessions, battery health 
 10. [Optional — instant push notifications](#optional--instant-push-notifications)
 11. [Privacy & security](#privacy--security)
 12. [Build from source](#build-from-source)
-13. [License](#license)
-14. [Disclaimer](#disclaimer)
+13. [Support the project](#support-the-project)
+14. [License](#license)
+15. [Disclaimer](#disclaimer)
 
 ---
 
@@ -326,6 +331,16 @@ open Tesstats.xcodeproj   # build & run from Xcode
 The Xcode project is generated from `project.yml`, so it isn't committed — always run `xcodegen generate` after cloning or pulling.
 
 Maintainers can follow the [TestFlight release guide](docs/TESTFLIGHT_RELEASE.md) to build and upload internal beta updates. That process does not submit the app to the public App Store.
+
+---
+
+## Support the project
+
+Tesstats is free and open source, with no ads and no subscriptions. If it has made your drives a little better, a coffee helps me keep building it. Thank you ❤️
+
+<p align="center">
+  <a href="https://ko-fi.com/tesstats"><img src="docs/images/kofi-button.svg" width="300" alt="Support Tesstats on Ko-fi"></a>
+</p>
 
 ---
 
