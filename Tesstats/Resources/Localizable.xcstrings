@@ -6613,22 +6613,6 @@
         }
       }
     },
-    "Other currencies" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Other currencies"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otras monedas"
-          }
-        }
-      }
-    },
     "Current" : {
       "localizations" : {
         "en" : {

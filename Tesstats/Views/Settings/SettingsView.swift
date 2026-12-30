@@ -498,15 +498,9 @@ struct SettingsView: View {
             }
             Picker(L("Currency"), selection: settings.config.currencyCode) {
                 let locale = LanguageManager.resolvedLocale(env.settings.config.languageCode)
-                Section {
-                    ForEach(CurrencyOptions.suggested, id: \.self) {
-                        Text(CurrencyOptions.label($0, locale: locale)).tag($0)
-                    }
-                }
-                Section(L("Other currencies")) {
-                    ForEach(CurrencyOptions.others(selected: env.settings.config.currencyCode), id: \.self) {
-                        Text(CurrencyOptions.label($0, locale: locale)).tag($0)
-                    }
+                // One flat list: a section header here is drawn as if it were another option.
+                ForEach(CurrencyOptions.all(selected: env.settings.config.currencyCode), id: \.self) {
+                    Text(CurrencyOptions.label($0, locale: locale)).tag($0)
                 }
             }
             #if os(iOS)

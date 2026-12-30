@@ -31,7 +31,7 @@ final class CurrencyOptionsTests: XCTestCase {
 
     func testSelectedCurrencyIsAlwaysOfferedExactlyOnce() {
         for code in ["EUR", "JPY", "DEM"] {
-            let all = CurrencyOptions.suggested + CurrencyOptions.others(selected: code)
+            let all = CurrencyOptions.all(selected: code)
             XCTAssertEqual(all.filter { $0 == code }.count, 1, code)
         }
     }

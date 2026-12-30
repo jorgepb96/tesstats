@@ -25,10 +25,10 @@ enum CurrencyOptions {
         }
     }
 
-    /// Every other current currency, by code. `selected` is always offered in one of the lists,
-    /// so the picker never shows an empty value.
-    static func others(selected: String) -> [String] {
-        Set(Locale.commonISOCurrencyCodes).union([selected]).subtracting(suggested).sorted()
+    /// The suggested currencies, then every other current one by code. `selected` is always
+    /// included, so the picker never shows an empty value.
+    static func all(selected: String) -> [String] {
+        suggested + Set(Locale.commonISOCurrencyCodes).union([selected]).subtracting(suggested).sorted()
     }
 
     static func label(_ code: String, locale: Locale) -> String {
