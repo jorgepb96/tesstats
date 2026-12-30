@@ -6597,18 +6597,18 @@
         }
       }
     },
-    "Currency code" : {
+    "Currency" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Currency code"
+            "value" : "Currency"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Código de moneda"
+            "value" : "Moneda"
           }
         }
       }

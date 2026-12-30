@@ -496,7 +496,17 @@ struct SettingsView: View {
             Picker(L("Range shown"), selection: settings.config.rangeKind) {
                 ForEach(RangeKind.allCases) { Text($0.label).tag($0) }
             }
-            LabeledTextField(title: L("Currency code"), text: settings.config.currencyCode, prompt: "EUR")
+            Picker(L("Currency"), selection: settings.config.currencyCode) {
+                let locale = LanguageManager.resolvedLocale(env.settings.config.languageCode)
+                // One flat list: a section header here is drawn as if it were another option.
+                ForEach(CurrencyOptions.all(selected: env.settings.config.currencyCode), id: \.self) {
+                    Text(CurrencyOptions.label($0, locale: locale)).tag($0)
+                }
+            }
+            #if os(iOS)
+            .pickerStyle(.navigationLink)
+            #endif
+            .accessibilityIdentifier("currency-picker")
             HStack {
                 Text(L("Fuel price / L")).foregroundStyle(Brand.textSecondary)
                 Spacer()
